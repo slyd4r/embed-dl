@@ -68,7 +68,11 @@
         if (!out.includes(u)) out.push(u);
       }
     }
-    return out.sort((x, y) => score(y) - score(x));
+    // Prefer streams on the page's own host: CDN links are often tied to the
+    // visitor's IP and refuse the proxy.
+    const host = new URL(pageUrl).hostname;
+    const s = (u) => score(u) + (new URL(u).hostname === host ? 8 : 0);
+    return out.sort((x, y) => s(y) - s(x));
   }
 
   function findIframes(text, pageUrl) {
@@ -104,6 +108,23 @@
       }
     }
     return out;
+  }
+
+  // hgcloud / StreamWish-family hosts now serve a "Page is loading..." stub that
+  // redirects to a random mirror with the same /e/<id> path. These mirrors serve the
+  // real player page directly. (Decoded from the host's loader script, Nov 2026.)
+  const MIRRORS = ["vibuxer.com", "hgplaycdn.com", "audinifer.com", "medixiru.com",
+                   "niramirus.com", "playnixes.com"];
+  const LOADER_RE = /<script[^>]+src=["']\/main\.js|Page is loading, please wait/i;
+
+  function isLoaderPage(text) { return LOADER_RE.test(text) && !/eval\(function\(p,a,c,k,e/.test(text); }
+
+  function mirrorPages(url) {
+    const u = new URL(url);
+    const parts = u.pathname.split("/").filter(Boolean);
+    if (!parts.length) return [];
+    const vid = parts[parts.length - 1].split(".")[0];
+    return MIRRORS.filter((d) => d !== u.hostname).map((d) => "https://" + d + "/e/" + vid);
   }
 
   function safeName(name) {
@@ -175,7 +196,7 @@
     return { type: "media", segments, map, encrypted };
   }
 
-  const api = { unpackAll, findStreams, findIframes, findTitle, candidatePages, safeName, parsePlaylist, score };
+  const api = { isLoaderPage, mirrorPages, MIRRORS, unpackAll, findStreams, findIframes, findTitle, candidatePages, safeName, parsePlaylist, score };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.EmbedExtract = api;
 })(typeof window !== "undefined" ? window : globalThis);

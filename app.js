@@ -70,8 +70,14 @@
   async function scrape(url, referer) {
     const seen = new Set();
     const queue = X.candidatePages(url).map((p) => [p, referer, 0]);
-    let title = "";
-    while (queue.length) {
+    let title = "", triedMirrors = false;
+    while (queue.length || !triedMirrors) {
+      if (!queue.length) {
+        triedMirrors = true;
+        log("  trying mirror hosts...");
+        for (const m of X.mirrorPages(url)) queue.push([m, url, 0]);
+        continue;
+      }
       const [page, ref, depth] = queue.shift();
       if (seen.has(page) || depth > 2) continue;
       seen.add(page);
@@ -87,6 +93,13 @@
       if (!title) title = X.findTitle(r.text);
       const streams = X.findStreams(r.text, r.finalUrl);
       if (streams.length) return { streams, page: r.finalUrl, title: X.findTitle(r.text) || title };
+      if (X.isLoaderPage(r.text) && !triedMirrors) {
+        // The host only serves a redirect stub; go straight to the mirrors.
+        triedMirrors = true;
+        log("  loader page, trying mirror hosts...");
+        queue.unshift(...X.mirrorPages(r.finalUrl).map((m) => [m, url, 0]));
+        continue;
+      }
       for (const f of X.findIframes(r.text, r.finalUrl)) queue.push([f, r.finalUrl, depth + 1]);
     }
     return { streams: [], page: url, title };
@@ -116,7 +129,10 @@
       }
       title = foundTitle;
       options = [];
-      for (const s of streams) await addOptions(s, page);
+      for (const s of streams) {
+        await addOptions(s, page);
+        if (options.some((o) => o.kind === "hls")) break; // one working HLS source is enough
+      }
       if (!options.length) throw new Error("Found links, but none could be opened.");
       ui.title.textContent = title || "Video found";
       ui.choice.innerHTML = "";
@@ -239,7 +255,7 @@
 
   // Some hosts disguise TS segments as images by prepending junk; find the real start.
   function tsStart(u8) {
-    for (let i = 0; i < Math.min(u8.length - 376, 4096); i++) {
+    for (let i = 0; i < Math.min(u8.length - 376, 65536); i++) {
       if (u8[i] === 0x47 && u8[i + 188] === 0x47 && u8[i + 376] === 0x47) return i;
     }
     return 0;
