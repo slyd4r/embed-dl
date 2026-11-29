@@ -2,5 +2,5 @@
 // e.g. "https://embed-dl-proxy.yourname.workers.dev". Visitors can still override it
 // under "Settings" on the page (saved in their browser only).
 window.EMBED_DL_CONFIG = {
-  proxy: "",
+  proxy: "https://embed-dl-proxy.unrealmohamed.workers.dev",
 };
