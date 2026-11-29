@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>embed-dl: save embedded videos</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <h1>embed-dl</h1>
+    <p class="lead">Paste a video page or embed link. The video is downloaded and saved as an .mp4 on your computer, right in your browser.</p>
+
+    <form id="find-form">
+      <input id="url" type="url" required placeholder="https://hgcloud.to/abc123  or  https://.../master.m3u8" autocomplete="off">
+      <button id="find-btn" type="submit">Find video</button>
+    </form>
+
+    <details id="more">
+      <summary>Options</summary>
+      <label>Referer (the site the video was embedded on, only if the host requires it)
+        <input id="referer" type="url" placeholder="https://site-that-embedded-it.com/page">
+      </label>
+      <label>File name (optional)
+        <input id="name" type="text" placeholder="my video">
+      </label>
+    </details>
+
+    <section id="results" hidden>
+      <h2 id="title"></h2>
+      <label>Quality / stream
+        <select id="choice"></select>
+      </label>
+      <button id="dl-btn" type="button">Download .mp4</button>
+      <button id="cancel-btn" type="button" class="secondary" hidden>Cancel</button>
+      <progress id="bar" max="1" value="0" hidden></progress>
+    </section>
+
+    <pre id="log" aria-live="polite"></pre>
+
+    <details id="settings">
+      <summary>Settings</summary>
+      <label>Proxy URL (your Cloudflare Worker)
+        <input id="proxy" type="url" placeholder="https://embed-dl-proxy.yourname.workers.dev">
+      </label>
+      <label>Proxy access key (only if you set ACCESS_KEY on the Worker)
+        <input id="key" type="password" autocomplete="off">
+      </label>
+      <button id="save-settings" type="button" class="secondary">Save</button>
+    </details>
+
+    <footer>
+      DRM-protected streams are not supported. Only download videos you have the right to.
+    </footer>
+  </main>
+
+  <script src="vendor/mux.min.js"></script>
+  <script src="config.js"></script>
+  <script src="extract.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

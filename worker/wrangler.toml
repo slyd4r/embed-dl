@@ -1,0 +1,7 @@
+name = "embed-dl-proxy"
+main = "worker.js"
+compatibility_date = "2025-01-01"
+
+[vars]
+# Your GitHub Pages origin (no path, no trailing slash). Keep localhost for local testing.
+ALLOWED_ORIGINS = "https://YOUR-GITHUB-USERNAME.github.io,http://localhost:8000"
